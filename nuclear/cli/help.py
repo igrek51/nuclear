@@ -10,6 +10,7 @@ from nuclear.cli.parser.keyword import format_var_names, format_var_name
 from nuclear.cli.parser.parser import Parser
 from nuclear.cli.parser.transform import filter_rules
 from nuclear.cli.parser.value import generate_value_choices
+from nuclear.sublog.logging import RESET, STYLE_CYAN, is_color_enabled
 from nuclear.version import __version__
 
 
@@ -25,8 +26,12 @@ class _OptionHelp:
 internal_options = {'--autocomplete', '--install-bash', '--install-autocomplete'}
 
 
+def _heading(text: str, color: bool) -> str:
+    return f'{STYLE_CYAN}{text}{RESET}' if color else text
+
+
 def print_help(rules: List[CliRule], app_name: str, version: str, help: str, subargs: List[str], hide_internal: bool):
-    helps = generate_help(rules, app_name, version, help, subargs, hide_internal)
+    helps = generate_help(rules, app_name, version, help, subargs, hide_internal, color=is_color_enabled())
     print('\n'.join(helps))
 
 
@@ -44,14 +49,15 @@ def print_usage(rules: List[CliRule]):
     usage = generate_usage(app_bin_prefix, has_commands, have_rules_options(all_rules), many_args, pos_arguments)
 
     how_to_help = f'Run "{command_name} --help" for more information.'
-    print('\n'.join([f'Usage: {usage}', how_to_help]))
+    heading = _heading('Usage:', is_color_enabled())
+    print('\n'.join([f'{heading} {usage}', how_to_help]))
 
 
 def generate_help(rules: List[CliRule], app_name: str, version: str, help: str, subargs: List[str],
-                  hide_internal: bool) -> List[str]:
+                  hide_internal: bool, color: bool = False) -> List[str]:
     all_rules, available_subcommands, precommands = help_context(rules, subargs)
     return generate_subcommand_help(all_rules, app_name, version, help,
-                                    precommands, available_subcommands, hide_internal)
+                                    precommands, available_subcommands, hide_internal, color)
 
 
 def help_context(rules, subargs):
@@ -73,6 +79,7 @@ def generate_subcommand_help(
         precommands: List[str],
         subcommands: List[SubcommandRule],
         hide_internal: bool,
+        color: bool = False,
 ) -> List[str]:
     pos_arguments = filter_rules(all_rules, PositionalArgumentRule)
     many_args = filter_rules(all_rules, ManyArgumentsRule)
@@ -88,19 +95,19 @@ def generate_subcommand_help(
         out.append(app_info + '\n')
 
     app_bin_prefix = ' '.join([shell_command_name()] + precommands)
-    out.append('Usage:')
+    out.append(_heading('Usage:', color))
     out.append(generate_usage(app_bin_prefix, bool(commands), have_rules_options(all_rules), many_args, pos_arguments))
 
     if pos_args_helps:
-        out.append('\nArguments:')
+        out.append('\n' + _heading('Arguments:', color))
         __helpers_output(pos_args_helps, out)
 
     if options:
-        out.append('\nOptions:')
+        out.append('\n' + _heading('Options:', color))
         __helpers_output(options, out)
 
     if commands:
-        out.append('\nCommands:')
+        out.append('\n' + _heading('Commands:', color))
         __helpers_output(commands, out)
         out.append(f'\nRun "{app_bin_prefix} COMMAND --help" for more information on a command.')
 

@@ -1,3 +1,5 @@
+import pytest
+
 from nuclear import *
 from nuclear.cli.parser.error import CliSyntaxError
 from tests.asserts import MockIO, assert_error
@@ -72,6 +74,29 @@ def test_root_help():
 
         assert 'git remote rename|set-url' in mockio.output()
         assert 'change remote\'s name' in mockio.output()
+
+
+@pytest.mark.parametrize('tty, setting, colored', [
+    (True, '', True),
+    (False, '', False),
+    (True, '0', False),
+    (False, '1', True),
+])
+def test_help_and_usage_colors(monkeypatch, tty, setting, colored):
+    monkeypatch.setenv('NUCLEAR_COLOR', setting)
+    with MockIO() as io:
+        monkeypatch.setattr(io.new_out, 'isatty', lambda: tty)
+        builder = build_builder()
+        builder.print_help([])
+        builder.print_usage()
+        output = io.new_out.getvalue()
+        if colored:
+            assert output.count('\033[0;36mUsage:\033[0m') == 2
+            for section in ['Arguments:', 'Options:', 'Commands:']:
+                assert f'\033[0;36m{section}\033[0m' in output
+        else:
+            assert '\033[' not in output
+            assert output.count('Usage:') == 2
 
 
 def test_subcommand_help():
