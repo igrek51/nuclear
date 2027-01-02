@@ -70,7 +70,7 @@ def init_logs(
     else:
         _show_log_time: bool = coalesce(show_time, is_env_flag_enabled('NUCLEAR_LOG_TIME', 'true'))
         _show_log_level: bool = coalesce(show_log_level, is_env_flag_enabled('NUCLEAR_LOG_LEVEL_SHOW', 'true'))
-        _color_enabled: bool = coalesce(color_enabled, _is_color_enabled())
+        _color_enabled: bool = coalesce(color_enabled, is_color_enabled())
         logging.basicConfig(**logging_kwargs)
         for handler in logging.getLogger().handlers:
             handler.setFormatter(ColoredFormatter(_show_log_time, _show_log_level, _color_enabled))
@@ -267,8 +267,8 @@ def _display_context_var(var: str, val: str) -> str:
         return f'{STYLE_GREEN}{var}={STYLE_BRIGHT}{val}{RESET}'
 
 
-def _is_color_enabled() -> bool:
+def is_color_enabled() -> bool:
     env_val: str = os.environ.get('NUCLEAR_COLOR', '').lower()
     if env_val:
         return env_val in {'true', 't', 'yes', 'y', '1'}
-    return sys.stdout.isatty()
+    return getattr(sys.stdout, 'isatty', lambda: False)()

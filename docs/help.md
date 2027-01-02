@@ -1,6 +1,10 @@
 ## Auto-generated help
 `nuclear` auto-generates help and usage output based on the defined CLI rules.
 
+Section headings are colored when standard output is a terminal. Pipes and files
+receive plain text by default. Set `NUCLEAR_COLOR=0` to disable colors or
+`NUCLEAR_COLOR=1` to force them, just as for log messages.
+
 Let's say we have quite complex CLI definition:
 ```python
 CliBuilder('multiapp', version='1.0.0', help='many apps launcher',
